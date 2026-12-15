@@ -130,7 +130,7 @@ tab_summary <- function() {
          Median = map_dbl(vars, \(v) median(hood[[v]])),
          Mean   = map_dbl(vars, \(v) mean(hood[[v]])),
          Max    = map_dbl(vars, \(v) max(hood[[v]]))) |>
-    kable(digits = 1, format.args = list(big.mark = ","))
+    kable(format = "latex", booktabs = TRUE, digits = 1, format.args = list(big.mark = ","))
 }
 
 # Plain names for the models, used in the comparison table
@@ -144,16 +144,21 @@ tab_models <- function() {
     transmute(Panel, Model = model_labels[model], AIC,
               Dispersion = dispersion,
               Theta = if_else(is.na(theta), "", sprintf("%.2f", theta))) |>
-    kable(digits = c(0, 0, 0, 2, 0), align = "llrrr",
+    kable(format = "latex", booktabs = TRUE, digits = c(0, 0, 0, 2, 0), align = "llrrr",
           format.args = list(big.mark = ","))
 }
 
 tab_zone_rr <- function() {
   zone_rr |>
+    left_join(select(zone_ranks, area, rank_nb1, rank_nb2, rank_nb3), by = "area") |>
+    arrange(rank_nb1) |>
     transmute(Zone = area,
-              `Rate ratio` = rate_ratio,
-              `95% interval` = fmt_ci(conf_low, conf_high)) |>
-    kable(digits = 2, align = "lrr")
+              `Rate ratio` = sprintf("%.2f", rate_ratio),
+              `95% interval` = fmt_ci(conf_low, conf_high),
+              `Per session` = rank_nb1,
+              `Per space` = rank_nb2,
+              `Scaled` = rank_nb3) |>
+    kable(format = "latex", booktabs = TRUE, align = "lrrrrr")
 }
 
 tab_top_hoods <- function() {
@@ -167,5 +172,5 @@ tab_top_hoods <- function() {
               `Per session` = rank_nb1,
               `Per space` = rank_nb2,
               `Scaled` = rank_nb3) |>
-    kable(digits = 2, align = "lrrrrr")
+    kable(format = "latex", booktabs = TRUE, digits = 2, align = "lrrrrr")
 }

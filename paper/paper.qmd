@@ -2,13 +2,24 @@
 title: "Where Would Your Parked Car Most Likely Be Broken Into?"
 subtitle: "Modeling Car Break-in Risk Across San Francisco"
 author: "Nazeem Kamel"
-thanks: "Project repository available at: [https://github.com/nazeemkamel1/sf-car-breakins](https://github.com/nazeemkamel1/sf-car-breakins)."
+thanks: " [https://github.com/nazeemkamel1/sf-car-breakins](https://github.com/nazeemkamel1/sf-car-breakins)."
 date: today
 date-format: long
-abstract: ""
+abstract: |
+  Car break-ins are one of San Francisco's most recognizable crime problems, but raw counts are highest wherever the most cars park, so they say little about the risk to an individual parked car. This study combines SFPD incident reports with SFMTA paid parking meter sessions from 2018 through 2026 to estimate break-in rates per paid parking session across neighborhoods and around major tourist attractions. Negative binomial regression is applied to monthly counts for 31 neighborhoods and 12 attraction zones, with paid sessions as the exposure. North Beach has a rate about 3.4 times that of the Mission and ranks at or near the top under alternative measures of parking, while Fisherman's Wharf has a rate about 7 times that of the rest of the city. The results only cover areas with paid street parking, so they describe risk per paid session and not risk for all parking in the city.
 format:
   pdf:
-    fig-pos: "H"
+    fig-pos: "!htbp"
+    tbl-pos: "!htbp"
+    include-in-header:
+      text: |
+        \usepackage{placeins}
+        \renewcommand{\topfraction}{0.9}
+        \renewcommand{\bottomfraction}{0.8}
+        \renewcommand{\textfraction}{0.08}
+        \renewcommand{\floatpagefraction}{0.8}
+        \setcounter{topnumber}{3}
+        \setcounter{totalnumber}{4}
 bibliography: references.bib
 execute:
   echo: false
@@ -32,94 +43,153 @@ source("analysis/04_figures.R")
 
 # Introduction
 
+In San Francisco, car break ins have been one of the most notorious crimes rampant throughout the city in recent times. Reported break ins peaked at over thirty thousand in 2017 [@abc7_25], with the occurrence becoming almost commonplace to locals. Tourists have always been thought to be common targets of these break ins, with common tourist attractions such as Lombard Street and the Palace of Fine Arts being described as high risk areas with frequent break ins [@abc7_25]. For anyone planning on taking their car into the city, whether it be a tourist or bay area local, a practical question has always been; where is your car most at risk?
+
+Most of what is reported regarding this problem is based on break in numbers, either as an aggregate across the city or with descriptions of where reports are filed. Recently, there has been a sharp decline, with only 8,500 break ins reported in 2024, about 10,000 fewer than 2023, and the lowest total count of reported break ins in the last 22 years [@ktvu25; @abc7_25]. Counts are useful, but are aggregate across the entire city, or only describe the area and are coincidentally highest where most people park, which does not help in showing where an individual car is at highest risk. Answering that question requires some measure of how many cars are parked in each area.
+
+This paper aims to address that gap by combining San Francisco Police Department incident reports with SFMTA parking meter transaction logs. For each month from January 2018 to November 2026, the number of reported break ins in each area is modeled with a negative binomial regression utilizing the number of paid parking meter sessions as the exposure, with the result being break ins per parked car. The analysis is done in two parts; one in respect to neighborhoods in San Francisco, and the other focusing on a select list of major San Francisco tourist attractions, and the zones surrounding them, representing where visitors may have parked. The goal is to identify the San Francisco neighborhoods of where your car is of highest risk of being broken into, as well as the Tourist attractions that are of highest risk to park near. The main findings are the North Beach has a break in rate of about 3.4 times that of Mission district, and ranks at or near the top however parking is measured. Regarding tourist attractions, Fishermans Wharf has a rate of about 7 times that of the rest of the city, and additionally most attractions have higher rates than the average across the rest of the city, but that rate per parked car has fallen by about three fourths since 2023.
+
+The paper proceeds as follows. The Data section describes the datasets, cleaning steps, and construction of the monthly counts. The Methods section defines the regression model, states its assumptions, and explains the decision to use a negative binomial model instead of the alternatives. The Results section reports the estimates for neighborhoods, attraction zones, and time, and the Discussion interprets the findings, limitations, and possible extensions for future work.
+
 # Data
+
+The data was obtained from DataSF, the open data portal of the City and County of San Francisco. Four datasets are utilized. The SFPD incident reports from 2018 to present [@sfpd_incidents] contain one row per reported incident, with relevant fields being the date, category, analysis neighborhood (the city's standard set of neighborhood boundaries), and coordinates. The San Francisco Municipal Transportation Agency (SFMTA) parking meter transactions [@sfmta_transactions] contain one row per payment at a meter. The parking meter inventory [@sfmta_meters] lists each meter with its location and neighborhood, and is used to place each payment in an area. The On-Street Parking Census [@sfmta_census], surveyed between 2010 and 2014, records the number of on-street parking spaces on each street block. Additionally, a list of 16 major tourist attractions and their coordinates was compiled manually.
+
+Both incident reports and meter payments are records of single events, so they were grouped by area and month. The predictors are the area, the month of the year, and the year, each treated as a category. This makes our unit of observation one area in one month. Two versions of the data were built: one where the area is an SFPD analysis neighborhood, and one where the area is a zone around a tourist attraction. Both cover January 2018 through November 2026, a total of 107 months. December 2026 was excluded due to the month being incomplete at the time of download.
+
+The response is the number of reported car break-ins in an area in a month, with a break-in being any incident report under the subcategory "Larceny - From Vehicle". The original data contains 159,017 rows of this subcategory. An issue that came up was repeated incidents, as supplemental reports are filed under the same incident number as the original. To fix this, only one row per incident number was kept, leaving 146,709 incidents, of which 146,642 fall within the study window. A further 16,129 incidents had no recorded neighborhood or coordinates and were excluded, leaving 130,513. The share of incidents without a location stayed between 9% and 12% in every year, so the excluded reports are not concentrated in one period. The recorded location is the nearest intersection rather than the exact address, and only break-ins reported to the police appear in the data, which limits the response to reported break-ins and not all break-ins.
+
+The exposure is the number of paid parking sessions in an area in a month, where a session is one paid stay at a meter by cash, card, or phone. Only new sessions were counted, since adding time to an existing session does not represent a new car. There are 151.5 million sessions within the study window. Sessions are used as a measure of how many cars parked in an area, so a higher number of sessions means more cars were exposed to a break-in. However, sessions only capture paid street parking. Cars in garages, free spaces, and residential permit spaces are not recorded, and a lot of meters have times of the day in which they are not active.
+
+Due to sessions only existing on metered streets, the main analysis of specifically metered cars only counts break-ins near a meter. This is defined as within 150 meters of any meter in the inventory, roughly the length of a city block. For the attraction zones, each break-in and meter was assigned to an attraction if it fell within 400 meters of its coordinates, about a five minute walk, and to the nearest attraction when two zones overlapped. Everything outside of a zone was grouped as "Other", representing the rest of the city. The zone rate ratios are therefore against the rest of the city, while the neighborhood rate ratios are against the Mission, so the two sets of numbers cannot be compared directly. Each block in the parking census was assigned the neighborhood of the nearest break-in location.
+
+Several areas were excluded because paid sessions cannot represent the parking there. 6 neighborhoods have no meters at all (Twin Peaks, Lincoln Park, Seacliff, Presidio, Treasure Island, and McLaren Park). Areas with fewer than 100 on-street meters were also excluded, these being Golden Gate Park (36 meters), Oceanview/Merced/Ingleside (61), Glen Park (65), and Visitacion Valley (74), and the Lombard Street zone (50). Golden Gate Park, for example, has 4,841 break-ins but only 36 meters, since most parking there is free. 3 attractions (the Palace of Fine Arts, Mission Dolores Park, and the Golden Gate Park museums) had no meters within 400 meters and could not be used as zones. As a result, Lombard Street and the Palace of Fine Arts, both mentioned in the Introduction, could not be analyzed. Additionally, Potrero Hill was excluded before April 2019, as its meters were still being installed.
+
+The final neighborhood data contains 31 neighborhoods and 3,302 neighborhood-months, with 79,487 break-ins near meters and 149.7 million paid sessions. The zone data contains 12 attraction zones and the rest of the city, for 1,391 zone-months and 81,233 break-ins near meters. @tbl-summary summarizes the monthly variables for the neighborhood data. The median neighborhood-month has 10 break-ins near meters, but the mean is 24.1 and the maximum is 314, so the counts are skewed by a few very busy neighborhood-months, and 152 neighborhood-months recorded none at all.
 
 ```{r}
 #| label: tbl-summary
-#| tbl-cap: "CAPTION"
+#| tbl-cap: "Summary of the monthly variables for the 3,302 neighborhood-months (31 neighborhoods, January 2018 to November 2026)."
 tab_summary()
 ```
 
+@fig-trend shows the monthly totals across the neighborhoods used in the model. Paid sessions dropped in the spring of 2020 during COVID-19, with April 2020 at 27% of the February level. During this period the SFMTA lowered all meter rates to \$0.50 per hour, removed time limits, and reassigned many parking control officers, with regular meter enforcement not resuming until July 13, 2020 [@sfmta0630]. Break-ins near meters also fell sharply beginning in late 2023, from 9,901 in 2023 to 4,853 in 2024 and 2,837 in 2025, while paid sessions declined much more slowly.
+
 ```{r}
 #| label: fig-trend
-#| fig-cap: "CAPTION"
+#| fig-cap: "Monthly break-ins near meters (top) and paid meter sessions (bottom), summed across the 31 neighborhoods, January 2018 to November 2026."
 #| fig-width: 6.5
 #| fig-height: 4.5
 fig_trend
 ```
 
+Parking citations were considered as another measure, as they cover streets without meters, but they reflect how heavily an area is patrolled as much as how many cars park there. Garage counts, parking sensors, or phone location data would measure exposure more directly, but are not publicly available.
+
+\FloatBarrier
+
 # Methods
+
+Negative binomial regression was used to examine how the break-in rate differs between areas. The model was:
+
+$$Y_{it} \sim \text{Negative Binomial}(\mu_{it}, \theta)$$
+
+$$\log \mu_{it} = \log E_{it} + \beta_0 + \alpha_{a(i)} + \gamma_{m(t)} + \delta_{y(t)}$$
+
+where $Y_{it}$ is the number of break-ins near meters in area $i$ during month $t$, $\mu_{it}$ is its expected value, and $E_{it}$ is the number of paid parking sessions in that area and month. Here $a(i)$ is the area of the observation, and $m(t)$ and $y(t)$ are the month of the year and the year that month $t$ falls in. $\beta_0$ is the intercept, describing the reference area in January of 2018. $\alpha_{a(i)}$ is the effect of the area, with the Mission as the reference for neighborhoods, since it has the most paid sessions, and the rest of the city as the reference for zones. $\gamma_{m(t)}$ is the effect of the month of the year, with January as the reference, and $\delta_{y(t)}$ is the effect of the year, with 2018 as the reference. The month and year terms capture seasonal patterns and the citywide trend. $\theta$ controls the spread of the counts, with the variance of $Y_{it}$ being $\mu_{it} + \mu_{it}^2/\theta$, which allows the variance to be larger than the mean.
+
+The term $\log E_{it}$ is an offset, meaning its coefficient is fixed at 1 rather than estimated. Moving it to the left side gives $\log(\mu_{it}/E_{it})$, so the model describes the expected break-ins per paid session instead of raw counts. Since the model works on the log scale, each area coefficient is exponentiated to get $e^{\alpha}$, a rate ratio, which describes how many times higher the break-in rate per session is in an area compared to the reference area in the same month and year. A rate ratio of 2 means twice the reference rate, 0.5 means half, and 1 means no difference. The 95% confidence intervals were calculated as $e^{\hat{\alpha} \pm 1.96\,SE(\hat{\alpha})}$, and an interval containing 1 means the area cannot be distinguished from the reference.
 
 ```{r}
 #| label: tbl-models
-#| tbl-cap: "CAPTION"
+#| tbl-cap: "Comparison of the models fit to the neighborhood and zone data. A lower AIC is better, a dispersion near 1 means the variance assumption holds, and theta is the spread parameter. The per paid session models use break-ins near meters and the other two use all break-ins, so AIC is only comparable between models with the same response."
 tab_models()
 ```
 
+This model was chosen because the research question concerns risk per parked car, and the response is a monthly count rather than a continuous measurement. Poisson regression [@knnl] was pursued first, as proposed, but the negative binomial was ultimately decided upon. Poisson regression assumes the variance of the counts equals their mean. This was checked with the dispersion statistic, the sum of squared Pearson residuals divided by the residual degrees of freedom, which should be close to 1. The Poisson model produced 5.33 for neighborhoods and 6.21 for zones, meaning the counts vary far more than the model allows. The negative binomial model accounts for this through $\theta$ and brings the dispersion statistic down to 1.26 and 1.13. The models were also compared with the Akaike information criterion (AIC), which measures fit with a penalty for the number of parameters, where lower is better. @tbl-models shows the AIC falling from 29,160 to 21,538 for neighborhoods and from 14,390 to 9,724 for zones. @fig-resid shows the same result, with the Poisson residuals reaching as far as 20 while most negative binomial residuals stay within about 5.
+
 ```{r}
 #| label: fig-resid
-#| fig-cap: "CAPTION"
+#| fig-cap: "Pearson residuals against fitted values for the Poisson model (left) and the negative binomial model (right), neighborhood data."
 #| fig-width: 6.5
 #| fig-height: 3.5
 fig_resid
 ```
 
-```{r}
-#| label: fig-lm-resid
-#| fig-cap: "CAPTION"
-#| fig-width: 6.5
-#| fig-height: 3.8
-fig_lm_resid
-```
+The alternative model from the proposal, an ordinary linear regression of break-ins per 1,000 paid sessions on the same predictors, was also fit. It has an $R^2$ of 0.42 for the neighborhood data, but predicts a negative rate for 364 of the 3,302 neighborhood-months, and its residual spread grows with the fitted value, violating constant variance. The linear model ranks the neighborhoods nearly identically to the negative binomial model, so the two only differ in how reliable the uncertainty is and not in the ranking. For that reason, the negative binomial was selected as the final model.
+
+Since paid sessions do not capture free parking, and no public data records how many cars use free spaces, two other definitions of exposure were fit as comparisons using the parking census. In the first, the response is all break-ins in the area and the offset is the log of the number of on-street spaces, which assumes every space is used equally. In the second, the response is all break-ins and paid sessions are scaled by the ratio of all spaces to metered spaces, which assumes free spaces turn over at the same rate as metered ones. These models do not add new information about parking, and are only used to show how the rankings change under different assumptions. Since their response is all break-ins instead of break-ins near meters, their AIC values in @tbl-models cannot be compared with those of the per paid session models.
+
+The model assumes the negative binomial form of the variance, independent observations after accounting for the predictors, and multiplicative effects, meaning every area shares the same seasonal pattern and yearly trend. The variance assumption is mostly satisfied, though a dispersion of 1.26 suggests the intervals are slightly narrow. Independence is uncertain, since months within the same area are likely related, which the model does not account for. The model also assumes paid sessions are proportional to the number of cars at risk, which is weakest in areas with few meters and in the spring of 2020, where the model under-predicts break-ins. These issues limit the strength of the inference, but they do not change the purpose of the model. The analysis was conducted in R [@r_core]. Data manipulation used the tidyverse [@tidyverse] and lubridate [@lubridate], the models were fit with the MASS package [@mass], and tables were produced with knitr [@knitr].
+
+All code for this analysis is available on [GitHub](https://github.com/nazeemkamel1/sf-car-breakins).
+
+\FloatBarrier
 
 # Results
 
+@fig-hood-rr shows the estimated rate ratio of each neighborhood against the Mission, with the highest ten and lowest five listed in @tbl-top-hoods. Bayview Hunters Point has the highest estimate at 5.71 (95% interval 4.89 to 6.68), followed by North Beach at 3.41 (3.01 to 3.86) and Western Addition at 2.71 (2.39 to 3.08). A rate ratio of 3.41 means that for the same number of paid sessions in the same month and year, North Beach is expected to have about 3.4 times as many break-ins near meters as the Mission. On the other end, Sunset/Parkside sits at 0.10 (0.08 to 0.11), West of Twin Peaks at 0.17, and Inner Richmond at 0.26, between a tenth and a quarter of the Mission's rate. The intervals for Castro/Upper Market, Lakeshore, and Pacific Heights contain 1, so those neighborhoods cannot be distinguished from the Mission. The higher rates are generally found in the central and northeastern parts of the city, and the lower rates in the residential west and south.
+
 ```{r}
 #| label: fig-hood-rr
-#| fig-cap: "CAPTION"
+#| fig-pos: "H"
+#| fig-cap: "Estimated break-in rate per paid session for each neighborhood relative to the Mission, with 95% confidence intervals. The horizontal axis is on a log scale."
 #| fig-width: 6.5
-#| fig-height: 8
+#| fig-height: 5.4
 fig_hood_rr
 ```
 
 ```{r}
 #| label: tbl-top-hoods
-#| tbl-cap: "CAPTION"
+#| tbl-pos: "H"
+#| tbl-cap: "The ten highest and five lowest neighborhood rate ratios relative to the Mission, with 95% confidence intervals. The last three columns are the rank (out of 31) per paid session, per parking space, and per scaled session."
 tab_top_hoods()
 ```
 
-```{r}
-#| label: fig-exposure-ranks
-#| fig-cap: "CAPTION"
-#| fig-width: 6.5
-#| fig-height: 8
-fig_exposure_ranks
-```
+These rankings do not follow the raw counts. The Financial District recorded the second most break-ins near meters of any neighborhood (9,868), but ranks 13th per session with a rate ratio of 1.39, since it also has nearly the most paid sessions. Bayview Hunters Point is the opposite, with only 407 break-ins near meters but the highest rate per session.
+
+The last three columns of @tbl-top-hoods compare each neighborhood's rank under the three definitions of exposure. Some neighborhoods are consistent, with North Beach ranking 2nd, 1st, and 1st, Hayes Valley 5th, 6th, and 5th, and Sunset/Parkside and West of Twin Peaks sitting at the bottom every time. Others differ a lot, and Bayview Hunters Point ranks 1st per paid session, but 26th per parking space and 9th per scaled session, and Potrero Hill ranks 4th, 21st, and 13th. Bayview's roughly 280 meters recorded only about 179,000 sessions across nine years, so its meters are lightly used and its rate per session is high, but once all of its parking spaces are counted, it falls near the bottom. North Beach is therefore the neighborhood with a high break-in rate however exposure is defined, while the first place result for Bayview Hunters Point depends on using paid sessions.
+
+@fig-zone-rr shows the attraction zones against the rest of the city. Fisherman's Wharf/Pier 39 has the highest rate ratio at 7.13 (6.29 to 8.09), followed by Ghirardelli Square at 4.29 (3.79 to 4.86), Japantown at 3.05 (2.70 to 3.45), and Union Square at 2.63 (2.31 to 2.98). 10 of the 12 zones are clearly above the rest of the city. The Castro, at 0.94 (0.82 to 1.08), cannot be distinguished from it, and Oracle Park, at 0.65 (0.55 to 0.76), is below it. A potential theory for Oracle Park is that visitors there rely on garages, lots, and transit rather than street parking, though the data cannot confirm this. @tbl-zone-rr lists every zone, and Fisherman's Wharf ranks first under all three definitions of exposure. Proximity to a major attraction is therefore associated with a higher break-in rate per session, but not for every attraction, and the size of the difference ranges from about 1.2 to about 7 times the rest of the city. The two highest zones, Fisherman's Wharf and Ghirardelli Square, neighbor each other on the northern waterfront.
 
 ```{r}
 #| label: fig-zone-rr
-#| fig-cap: "CAPTION"
+#| fig-pos: "H"
+#| fig-cap: "Estimated break-in rate per paid session for each attraction zone relative to the rest of the city, with 95% confidence intervals. The horizontal axis is on a log scale."
 #| fig-width: 6.5
-#| fig-height: 4.5
+#| fig-height: 3.8
 fig_zone_rr
 ```
 
 ```{r}
 #| label: tbl-zone-rr
-#| tbl-cap: "CAPTION"
+#| tbl-pos: "H"
+#| tbl-cap: "Rate ratios for each attraction zone relative to the rest of the city, with 95% confidence intervals. The last three columns are the rank (out of 13) per paid session, per parking space, and per scaled session."
 tab_zone_rr()
 ```
 
+Additionally, @fig-year-rr shows the year effects from the neighborhood model. Compared to 2018, the rate per session stayed roughly flat for six years, with rate ratios between 1.02 and 1.17 from 2019 through 2023, before falling to 0.59 in 2024, 0.36 in 2025, and 0.27 in 2026, a drop of about three quarters by 2026, which only covers January through November. For context, paid sessions fell about 16% between 2023 and 2025 while break-ins near meters fell about 71%, so the decline is not explained by fewer cars parking. The data cannot show whether this reflects fewer break-ins or fewer reports. The month effects are smaller, with every month between 0.79 and 0.94 of January's rate and March (0.79) the lowest. Surprisingly, there is no summer peak, which would be expected if break-ins simply followed the tourist season.
+
 ```{r}
 #| label: fig-year-rr
-#| fig-cap: "CAPTION"
+#| fig-pos: "H"
+#| fig-cap: "Estimated break-in rate per paid session for each year relative to 2018, from the neighborhood model, with 95% confidence intervals. 2026 covers January through November."
 #| fig-width: 6.5
 #| fig-height: 3.8
 fig_year_rr
 ```
 
+\FloatBarrier
+
 # Discussion
 
-# LLM Statement
+This paper combined SFPD incident reports with SFMTA paid meter sessions to estimate break-in rates per paid session with a negative binomial regression. The results show that break-in rates per paid session differ considerably across San Francisco, and that the areas with the highest rates are not necessarily those with the most break-ins. North Beach has a rate about 3.4 times that of the Mission and ranks at or near the top under every definition of exposure, and Fisherman's Wharf has a rate about 7 times that of the rest of the city. These are only associations between areas, so they do not mean that parking in North Beach causes a break-in, or that a particular car parked there is bound to be broken into.
+
+Counts and rates give different answers. Apart from Bayview Hunters Point and Potrero Hill, whose rates depend on how exposure is defined, the highest rates are concentrated in the northeast, where North Beach, Russian Hill, Fisherman's Wharf, and Ghirardelli Square all neighbor one another. For a driver, this is where a parked car is at the most risk per paid session. A tourist attraction alone does not explain the risk, however, since the Castro and Oracle Park zones are no higher than the rest of the city. Additionally, the overall rate fell by about three quarters after 2023, in line with the decline reported citywide [@ktvu25], though the model assumes the ordering of areas stayed the same across the whole period.
+
+The analysis has several limitations, the largest being the measure of exposure. Paid sessions only capture paid street parking, leaving out garages, free spaces, and permit spaces. Areas with mostly free parking were excluded, so nothing can be said about places such as Golden Gate Park and Twin Peaks, despite their many break-ins. A lot of meters also only operate during the day while break-ins occur at all hours, so sessions measure how busy a street is more than how many cars are at risk at a given time.
+
+The response and the model have limitations too. Reporting may differ between areas or have changed over time, and the 150 meter and 400 meter cutoffs could have been chosen differently. The parking census is over ten years old and was matched to neighborhoods approximately.
+
+Future work could address these by using a direct measure of parked cars, such as parking sensors, garage counts, or phone location data. The meter data could also be used more fully by accounting for the length of each session, or by matching the time of each break-in to meter operating hours. A block-level analysis would more directly show where a car is at risk, but would require a more precise record of break-in locations.
 
 # References
