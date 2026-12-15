@@ -1,0 +1,37 @@
+---
+title: "Where Would Your Parked Car Most Likely Be Broken Into?"
+subtitle: "Modeling Car Break-in Risk Across San Francisco"
+author: "Nazeem Kamel"
+thanks: "Project repository available at: [https://github.com/nazeemkamel1/sf-car-breakins](https://github.com/nazeemkamel1/sf-car-breakins)."
+date: today
+date-format: long
+abstract: ""
+format: pdf
+bibliography: references.bib
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r}
+#| include: false
+#| warning: false
+#| message: false
+
+library(tidyverse)
+```
+
+# Introduction
+
+# Data
+
+# Methods
+
+# Results
+
+# Discussion
+
+# LLM Statement
+
+# References
