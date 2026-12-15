@@ -6,7 +6,9 @@ thanks: "Project repository available at: [https://github.com/nazeemkamel1/sf-ca
 date: today
 date-format: long
 abstract: ""
-format: pdf
+format:
+  pdf:
+    fig-pos: "H"
 bibliography: references.bib
 execute:
   echo: false
@@ -20,15 +22,101 @@ execute:
 #| message: false
 
 library(tidyverse)
+knitr::opts_knit$set(root.dir = normalizePath(".."))
+```
+
+```{r}
+#| include: false
+source("analysis/04_figures.R")
 ```
 
 # Introduction
 
 # Data
 
+```{r}
+#| label: tbl-summary
+#| tbl-cap: "CAPTION"
+tab_summary()
+```
+
+```{r}
+#| label: fig-trend
+#| fig-cap: "CAPTION"
+#| fig-width: 6.5
+#| fig-height: 4.5
+fig_trend
+```
+
 # Methods
 
+```{r}
+#| label: tbl-models
+#| tbl-cap: "CAPTION"
+tab_models()
+```
+
+```{r}
+#| label: fig-resid
+#| fig-cap: "CAPTION"
+#| fig-width: 6.5
+#| fig-height: 3.5
+fig_resid
+```
+
+```{r}
+#| label: fig-lm-resid
+#| fig-cap: "CAPTION"
+#| fig-width: 6.5
+#| fig-height: 3.8
+fig_lm_resid
+```
+
 # Results
+
+```{r}
+#| label: fig-hood-rr
+#| fig-cap: "CAPTION"
+#| fig-width: 6.5
+#| fig-height: 8
+fig_hood_rr
+```
+
+```{r}
+#| label: tbl-top-hoods
+#| tbl-cap: "CAPTION"
+tab_top_hoods()
+```
+
+```{r}
+#| label: fig-exposure-ranks
+#| fig-cap: "CAPTION"
+#| fig-width: 6.5
+#| fig-height: 8
+fig_exposure_ranks
+```
+
+```{r}
+#| label: fig-zone-rr
+#| fig-cap: "CAPTION"
+#| fig-width: 6.5
+#| fig-height: 4.5
+fig_zone_rr
+```
+
+```{r}
+#| label: tbl-zone-rr
+#| tbl-cap: "CAPTION"
+tab_zone_rr()
+```
+
+```{r}
+#| label: fig-year-rr
+#| fig-cap: "CAPTION"
+#| fig-width: 6.5
+#| fig-height: 3.8
+fig_year_rr
+```
 
 # Discussion
 
