@@ -1,7 +1,7 @@
 # Car Break-in Risk Across San Francisco
 
-Author: Nazeem Kamel
-Date: December 14, 2026
+Nazeem Kamel
+December 14, 2026
 
 ## Project structure
 
