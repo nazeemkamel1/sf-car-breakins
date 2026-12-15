@@ -31,4 +31,6 @@ Raw downloads are not stored in the repository. They are re-created by the downl
 
 ## External Resources
 
-Claude AI was used to generate r code, method review, and to inform paper revisions.
+Claude Code was used to generate the R code. The intention and structure of the data cleaning, and entirety of the experiment methodology were decided by me, and Claude Code was used to ensure the quality of the code.
+
+A guideline of the paper was generated with AI and then used as inspiration for the final text. Parts of the paper were given to AI to validate the quality of the analysis, as well as the writing and structure.
